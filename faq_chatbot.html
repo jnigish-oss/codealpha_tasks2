@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ Chatbot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; }
+  body {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  }
+  .chat-container {
+    width: 420px;
+    max-width: 95vw;
+    height: 640px;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .chat-header {
+    background: linear-gradient(135deg, #6a5cff, #8b5cf6);
+    color: #fff;
+    padding: 22px 20px;
+    text-align: center;
+  }
+  .chat-header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .chat-header span {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    opacity: 0.85;
+    margin-top: 4px;
+  }
+  .chat-box {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    background: #f7f7fb;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-box::-webkit-scrollbar { width: 6px; }
+  .chat-box::-webkit-scrollbar-thumb { background: #d4d4e3; border-radius: 10px; }
+  .msg {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    line-height: 1.45;
+    font-size: 0.92rem;
+    word-wrap: break-word;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .bot {
+    background: #ffffff;
+    color: #2d2d3a;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+    border: 1px solid #ececf5;
+  }
+  .user {
+    background: linear-gradient(135deg, #6a5cff, #8b5cf6);
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .score {
+    font-size: 0.68rem;
+    opacity: 0.55;
+    margin-top: 6px;
+    display: block;
+  }
+  .input-area {
+    display: flex;
+    padding: 12px;
+    border-top: 1px solid #eee;
+    background: #fff;
+    gap: 8px;
+  }
+  .input-area input {
+    flex: 1;
+    padding: 11px 16px;
+    border: 1.5px solid #e3e3ee;
+    border-radius: 24px;
+    outline: none;
+    font-size: 0.92rem;
+    background: #f7f7fb;
+    transition: border-color 0.2s;
+  }
+  .input-area input:focus {
+    border-color: #8b5cf6;
+    background: #fff;
+  }
+  .input-area button {
+    background: linear-gradient(135deg, #6a5cff, #8b5cf6);
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    width: 46px;
+    height: 46px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, box-shadow 0.15s;
+    flex-shrink: 0;
+  }
+  .input-area button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(139,92,246,0.4);
+  }
+  .suggestions {
+    padding: 10px 12px;
+    background: #fff;
+    border-top: 1px solid #f0f0f5;
+    font-size: 0.75rem;
+    color: #888;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 110px;
+    overflow-y: auto;
+  }
+  .suggestions::-webkit-scrollbar { width: 6px; }
+  .suggestions::-webkit-scrollbar-thumb { background: #ececf5; border-radius: 10px; }
+  .suggestions span {
+    background: #f1edff;
+    color: #6a5cff;
+    padding: 6px 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .suggestions span:hover {
+    background: #6a5cff;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <h1>Food & Grocery Delivery Help</h1>
+    <span>Ask about orders, refunds, delivery & more</span>
+  </div>
+
+  <div class="chat-box" id="chatBox">
+    <div class="msg bot">Hi! I'm here to answer frequently asked questions. Type your question below or click a suggestion.</div>
+  </div>
+
+  <div class="suggestions" id="suggestions"></div>
+
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Type your question..." autocomplete="off">
+    <button onclick="handleUserInput()">➤</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   1. FAQ DATASET (question + answer pairs)
+   You can edit / extend this list with your own product's FAQs
+   ============================================================ */
+const faqData = [
+  {
+    question: "How do I track my order?",
+    keywords: "live tracking location delivery partner where is my order status",
+    answer: "Go to the 'Orders' section in the app and tap on your live order to see the delivery partner's real-time location and estimated arrival time."
+  },
+  {
+    question: "I haven't received my refund yet, what should I do?",
+    keywords: "refund not received money back pending refund didnt get refund",
+    answer: "Refunds for cancelled or wrong orders are processed within 3-5 business days to your original payment method or as wallet credit. If it's delayed, please contact support with your order ID."
+  },
+  {
+    question: "How can I cancel my order?",
+    keywords: "cancel order remove order stop order",
+    answer: "You can cancel your order from the 'Orders' page before the restaurant or store starts preparing it. Once preparation begins, cancellation may not be possible or may attract a small fee."
+  },
+  {
+    question: "Why is my order late?",
+    keywords: "order delayed late order taking too long not delivered yet",
+    answer: "Delays can happen due to heavy rain, traffic, high order volume, or restaurant preparation time. You can check live tracking for the latest status, and our support team can help if it's significantly delayed."
+  },
+  {
+    question: "What payment methods are accepted?",
+    keywords: "pay payment upi card cash credit debit wallet",
+    answer: "We accept UPI, credit/debit cards, net banking, wallets, and Cash on Delivery (where available)."
+  },
+  {
+    question: "How is the delivery fee calculated?",
+    keywords: "delivery charge fee cost price extra charge",
+    answer: "Delivery fee depends on your distance from the restaurant/store, current demand, weather conditions, and any active offers or free-delivery memberships."
+  },
+  {
+    question: "What is the minimum order value?",
+    keywords: "minimum order amount least order value",
+    answer: "Minimum order value varies by restaurant or store and is shown on their menu page before you place the order."
+  },
+  {
+    question: "How do I apply a coupon or promo code?",
+    keywords: "coupon promo code discount offer voucher apply",
+    answer: "At checkout, tap 'Apply Coupon', enter the code, and the discount will be reflected in your final bill if the order meets the coupon's terms."
+  },
+  {
+    question: "Can I schedule an order for later?",
+    keywords: "schedule order later pre order future delivery time slot",
+    answer: "Yes, on supported restaurants and stores you can choose 'Schedule Order' and pick a preferred delivery time slot before placing the order."
+  },
+  {
+    question: "What if I receive a wrong or missing item?",
+    keywords: "wrong item missing item incomplete order incorrect order",
+    answer: "Go to 'Orders', select the order, and report the issue under 'Help'. You can request a refund or replacement, and our support team will resolve it quickly."
+  },
+  {
+    question: "How do I add or change my delivery address?",
+    keywords: "change address add address edit address update location",
+    answer: "Go to your profile, tap 'Manage Addresses', and add a new address or edit an existing one. You can also change the address before confirming an order at checkout."
+  },
+  {
+    question: "Is there a subscription or membership plan?",
+    keywords: "membership subscription plan free delivery plan premium",
+    answer: "Yes, our membership plan offers free delivery, exclusive discounts, and priority support for a monthly or yearly fee."
+  },
+  {
+    question: "How fast is grocery and essentials delivery?",
+    keywords: "instant delivery quick delivery fast delivery 10 minute delivery how fast minutes",
+    answer: "Groceries and daily essentials are typically delivered within 10-20 minutes from our nearby dark stores, depending on your location and order size."
+  },
+  {
+    question: "Why was my order cancelled automatically?",
+    keywords: "auto cancelled order cancelled itself order rejected",
+    answer: "Orders may be auto-cancelled if the restaurant/store is unable to fulfill it, items go out of stock, or payment confirmation fails. Any amount paid will be refunded automatically."
+  },
+  {
+    question: "How do I contact customer support?",
+    keywords: "contact support help customer care talk to agent complaint",
+    answer: "Go to 'Help' or 'Account' section in the app, select your recent order or topic, and choose 'Chat with us' or 'Call support' for assistance."
+  },
+  {
+    question: "Can I rate or review my order?",
+    keywords: "rate review feedback rating order experience",
+    answer: "Yes, after delivery you'll get a prompt to rate the food/items and delivery experience, which helps us maintain quality."
+  },
+  {
+    question: "Do you offer contactless delivery?",
+    keywords: "contactless delivery leave at door no contact",
+    answer: "Yes, you can select 'Leave at door' or contactless delivery option at checkout, and the delivery partner will leave your order at the specified location."
+  },
+  {
+    question: "What should I do if the delivery partner is unreachable?",
+    keywords: "delivery partner not responding rider unreachable cant reach driver",
+    answer: "You can try calling through the masked number in the app. If there's no response, use the 'Help' section on your order to contact support immediately."
+  }
+];
+
+/* ============================================================
+   2. TEXT PREPROCESSING
+   - Lowercase
+   - Remove punctuation
+   - Tokenize (split into words)
+   - Remove common stopwords
+   - Basic stemming (simple suffix stripping)
+   ============================================================ */
+
+const stopwords = new Set([
+  "a","an","the","is","are","was","were","be","been","being","do","does","did",
+  "have","has","had","i","you","he","she","it","we","they","my","your","his",
+  "her","its","our","their","this","that","these","those","of","in","on","at",
+  "to","for","with","about","as","by","from","up","down","out","off","over",
+  "under","again","further","then","once","here","there","when","where","why",
+  "how","all","any","both","each","few","more","most","other","some","such",
+  "no","nor","not","only","own","same","so","than","too","very","can","will",
+  "just","should","now","what","which","who","whom","and","or","but","if"
+]);
+
+// very simple stemmer: strips common suffixes
+function stem(word) {
+  const suffixes = ["ing", "ed", "es", "s", "ly"];
+  for (const suf of suffixes) {
+    if (word.length - suf.length > 2 && word.endsWith(suf)) {
+      return word.slice(0, -suf.length);
+    }
+  }
+  return word;
+}
+
+function preprocess(text) {
+  // lowercase
+  text = text.toLowerCase();
+  // remove punctuation / non-alphanumeric chars
+  text = text.replace(/[^a-z0-9\s]/g, " ");
+  // tokenize
+  let tokens = text.split(/\s+/).filter(Boolean);
+  // remove stopwords + stem
+  tokens = tokens
+    .filter(t => !stopwords.has(t))
+    .map(stem);
+  return tokens;
+}
+
+/* ============================================================
+   3. VECTORIZATION + COSINE SIMILARITY
+   - Build a vocabulary from all FAQ questions
+   - Convert each text to a term-frequency vector
+   - Compute cosine similarity between vectors
+   ============================================================ */
+
+// Precompute preprocessed tokens for each FAQ (question + keywords combined)
+const faqTokens = faqData.map(item => preprocess(item.question + " " + (item.keywords || "")));
+
+function termFrequencyVector(tokens, vocab) {
+  const vec = new Array(vocab.length).fill(0);
+  tokens.forEach(token => {
+    const idx = vocab.indexOf(token);
+    if (idx !== -1) vec[idx] += 1;
+  });
+  return vec;
+}
+
+function cosineSimilarity(vecA, vecB) {
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dot += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+function findBestMatch(userText) {
+  const userTokens = preprocess(userText);
+
+  // Build a combined vocabulary (union of user tokens + all FAQ tokens)
+  const vocabSet = new Set(userTokens);
+  faqTokens.forEach(tokens => tokens.forEach(t => vocabSet.add(t)));
+  const vocab = Array.from(vocabSet);
+
+  const userVec = termFrequencyVector(userTokens, vocab);
+
+  let bestScore = 0;
+  let bestIndex = -1;
+
+  faqTokens.forEach((tokens, idx) => {
+    const faqVec = termFrequencyVector(tokens, vocab);
+    const score = cosineSimilarity(userVec, faqVec);
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndex = idx;
+    }
+  });
+
+  return { index: bestIndex, score: bestScore };
+}
+
+/* ============================================================
+   4. CHAT UI LOGIC
+   ============================================================ */
+
+const chatBox = document.getElementById('chatBox');
+const userInput = document.getElementById('userInput');
+
+const SIMILARITY_THRESHOLD = 0.25; // below this -> "not understood"
+
+function addMessage(text, sender, scoreText) {
+  const msg = document.createElement('div');
+  msg.classList.add('msg', sender);
+  msg.textContent = text;
+  if (scoreText) {
+    const small = document.createElement('span');
+    small.classList.add('score');
+    small.textContent = scoreText;
+    msg.appendChild(small);
+  }
+  chatBox.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function handleUserInput() {
+  const text = userInput.value.trim();
+  if (!text) return;
+
+  addMessage(text, 'user');
+  userInput.value = '';
+
+  setTimeout(() => {
+    const { index, score } = findBestMatch(text);
+
+    if (index !== -1 && score >= SIMILARITY_THRESHOLD) {
+      addMessage(
+        faqData[index].answer,
+        'bot',
+        `Matched: "${faqData[index].question}" (similarity: ${score.toFixed(2)})`
+      );
+    } else {
+      addMessage(
+        "Sorry, I couldn't find a matching answer. Please try rephrasing your question or contact our support team.",
+        'bot'
+      );
+    }
+  }, 300);
+}
+
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleUserInput();
+});
+
+/* ============================================================
+   5. SUGGESTION CHIPS (clickable sample questions)
+   ============================================================ */
+const suggestionsDiv = document.getElementById('suggestions');
+// Show every FAQ question as a clickable suggestion
+const sampleQuestions = faqData.map(item => item.question);
+
+sampleQuestions.forEach(q => {
+  const chip = document.createElement('span');
+  chip.textContent = q;
+  chip.onclick = () => {
+    userInput.value = q;
+    handleUserInput();
+  };
+  suggestionsDiv.appendChild(chip);
+});
+</script>
+
+</body>
+</html>
